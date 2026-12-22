@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block header %}
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <script src="{{ root_path }}/public/seestar_models.js"></script>
+    <script>
+        async function card_enable_toggle(card_name){
+            console.log("Enable toggle planning card: " + card_name);
+            await fetch("{{ root_path }}/toggleplanningcard", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ "card_name": card_name }),
+            }).then(function(res) {
+                if(res.ok){
+                    window.location.reload();
+                }
+            }).catch(function(e) {
+                console.log(e);
+            });
+        }
+
+        function card_collapse_toggle(card_name){
+            console.log("Collapse toggle planning card: " + card_name);
+            fetch("{{ root_path }}/collapseplanningcard", {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ "card_name": card_name }),
+            });
+
+            var card_div_name = "collapse_" + card_name;
+            var card_div = document.getElementById(card_div_name);
+            var card_collapse_toggle_btn_name = "card_collapse_toggle_" + card_name;
+            var card_collapse_toggle_btn = document.getElementById(card_collapse_toggle_btn_name);
+
+            if(card_div.classList.contains("show")){
+                card_div.classList.remove("show");
+                card_collapse_toggle_btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-caret-down-fill" viewBox="0 0 16 16"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>';
+            }else{
+                card_div.classList.add("show");
+                card_collapse_toggle_btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-caret-up-fill" viewBox="0 0 16 16"><path d="m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>';               
+            }
+        }
+
+        // ## Based on https://stackoverflow.com/a/53269990 ##
+        const isElementLoaded = async selector => {
+            while ( document.querySelector(selector) === null) {
+                await new Promise( resolve =>  requestAnimationFrame(resolve) )
+            }
+            return document.querySelector(selector);
+        };
+    </script>
+    <div class="container mt-3">
+        <span class="fs-1">{% block title %}Planning{% endblock %}</span>
+        <div class="dropdown float-end mt-3">
+            <a class="nav-link dropdown-toggle" href="#" id="planning_menu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16">
+                    <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+                    <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+                </svg>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="planning_menu">
+                {% for card in planning_cards %}
+                    <li>
+                        <div class="form-check form-switch ms-2">
+                            <label for="toggle_{{ card['card_name'] }}" class="form-label">{{ card["card_friendly_name"] }}</label>
+                            {% if card["planning_page_enable"] %}
+                            <input class="form-check-input" type="checkbox" role="switch" id="toggle_{{ card['card_name'] }}" onclick="card_enable_toggle('{{ card['card_name'] }}')" checked>
+                            {% else %}
+                            <input class="form-check-input" type="checkbox" role="switch" id="toggle_{{ card['card_name'] }}" onclick="card_enable_toggle('{{ card['card_name'] }}')">
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid">
+        {% for card in planning_cards %}
+            {% if card["planning_page_enable"] %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>{{ card["card_friendly_name"] }}
+                        {% if card["planning_page_collapsed"] %}
+                            <span class="float-end">
+                                <button type="button" id="card_collapse_toggle_{{ card['card_name'] }}" class="btn" title="Expand Card" onclick="card_collapse_toggle('{{ card['card_name'] }}')">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-caret-down-fill" viewBox="0 0 16 16">
+                                        <path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/>
+                                    </svg>
+                                </button>
+                            </span>
+                        {% else %}
+                            <span class="float-end">
+                                <button type="button" id="card_collapse_toggle_{{ card['card_name'] }}" class="btn" title="Collapse Card" onclick="card_collapse_toggle('{{ card['card_name'] }}')">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-caret-up-fill" viewBox="0 0 16 16">
+                                        <path d="m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/>
+                                    </svg>
+                                </button>
+                            </span>
+                        {% endif %}
+                    </h4>
+                </div>
+                {% if card["planning_page_collapsed"] %}
+                    <div class="collapse" id="collapse_{{ card['card_name'] }}">
+                {% else %}
+                    <div class="collapse show" id="collapse_{{ card['card_name'] }}">
+                {% endif %}
+                    <div class="card-body">
+                        {% include card["template"] %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <footer class="bg-body-tertiary text-center mt-3">
+        Version: {{ version }}
+    </footer>
+{% endblock %}
